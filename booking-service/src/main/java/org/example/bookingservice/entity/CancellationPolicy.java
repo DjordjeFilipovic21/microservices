@@ -30,6 +30,6 @@ public class CancellationPolicy {
     @Column(name = "policy_name", nullable = false, length = 100, unique = true)
     private String policyName;
 
-    @Column(name = "refundable_percentage", nullable = false, precision = 5, scale = 2)
+    @Column(name = "refund_percentage", nullable = false, precision = 5, scale = 2)
     private BigDecimal refundPercentage;
 }
