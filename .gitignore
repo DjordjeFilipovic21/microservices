@@ -1,0 +1,46 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+/data/financedb.lock.db
+/data/financedb.mv.db
+/finance-service/data/financedb.mv.db
+/data/financedb.trace.db
+/data/bookingdb.lock.db
+/booking-service/data/bookingdb.mv.db
+/data/bookingdb.mv.db
+/data/bookingdb.trace.db
+/data/
+/finance-service/data/financedb.trace.db
+/booking-service/data/bookingdb.trace.db
+/booking-service/.gitattributes
+/finance-service/.gitattributes
