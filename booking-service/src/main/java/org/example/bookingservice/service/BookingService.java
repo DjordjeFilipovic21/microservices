@@ -5,6 +5,7 @@ import org.example.bookingservice.dto.booking.BookingResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
 import org.example.bookingservice.dto.booking.UpdateBookingStatusRequest;
+import org.example.bookingservice.entity.AddOnItem;
 import org.example.bookingservice.entity.Booking;
 import org.example.bookingservice.entity.BookingStatusLog;
 import org.example.bookingservice.entity.CancellationPolicy;
@@ -13,6 +14,7 @@ import org.example.bookingservice.entity.enums.BookingStatus;
 import org.example.bookingservice.exception.BadRequestException;
 import org.example.bookingservice.exception.ResourceNotFoundException;
 import org.example.bookingservice.mapper.BookingMapper;
+import org.example.bookingservice.repository.AddOnItemRepository;
 import org.example.bookingservice.repository.BookingRepository;
 import org.example.bookingservice.repository.BookingStatusLogRepository;
 import org.example.bookingservice.repository.CancellationPolicyRepository;
@@ -20,12 +22,16 @@ import org.example.bookingservice.repository.GuestRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.math.RoundingMode;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class BookingService {
 
+    private final AddOnItemRepository addOnItemRepository;
     private final BookingRepository bookingRepository;
     private final GuestRepository guestRepository;
     private final CancellationPolicyRepository cancellationPolicyRepository;
@@ -101,7 +107,19 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking with id " + bookingId + " was not found."));
 
-        return bookingMapper.toPricePreview(booking);
+        List<AddOnItem> addOnItems = addOnItemRepository.findByBookingId(bookingId);
+        BigDecimal basePrice = scaleAmount(booking.getTotalPrice());
+        BigDecimal addOnTotal = addOnItems.stream()
+                .map(AddOnItem::getPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal finalTotal = scaleAmount(basePrice.add(addOnTotal));
+
+        return PricePreviewResponse.builder()
+                .bookingId(booking.getId())
+                .basePrice(basePrice)
+                .addOnTotal(scaleAmount(addOnTotal))
+                .totalPrice(finalTotal)
+                .build();
     }
 
     private void validateBookingDates(CreateBookingRequest request) {
@@ -117,5 +135,9 @@ public class BookingService {
 
         return cancellationPolicyRepository.findById(policyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cancellation policy with id " + policyId + " was not found."));
+    }
+
+    private BigDecimal scaleAmount(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP);
     }
 }
