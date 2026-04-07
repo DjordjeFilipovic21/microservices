@@ -5,25 +5,117 @@ import org.example.bookingservice.dto.booking.BookingResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
 import org.example.bookingservice.dto.booking.UpdateBookingStatusRequest;
+import org.example.bookingservice.entity.Booking;
+import org.example.bookingservice.entity.BookingStatusLog;
+import org.example.bookingservice.entity.CancellationPolicy;
+import org.example.bookingservice.entity.Guest;
+import org.example.bookingservice.entity.enums.BookingStatus;
+import org.example.bookingservice.exception.BadRequestException;
+import org.example.bookingservice.exception.ResourceNotFoundException;
+import org.example.bookingservice.mapper.BookingMapper;
+import org.example.bookingservice.repository.BookingRepository;
+import org.example.bookingservice.repository.BookingStatusLogRepository;
+import org.example.bookingservice.repository.CancellationPolicyRepository;
+import org.example.bookingservice.repository.GuestRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
 public class BookingService {
 
+    private final BookingRepository bookingRepository;
+    private final GuestRepository guestRepository;
+    private final CancellationPolicyRepository cancellationPolicyRepository;
+    private final BookingStatusLogRepository bookingStatusLogRepository;
+    private final BookingMapper bookingMapper;
+
+    @Transactional
     public void createBooking(CreateBookingRequest request) {
-        throw new UnsupportedOperationException("Booking creation will be implemented in the next step.");
+        validateBookingDates(request);
+
+        Guest guest = guestRepository.findById(request.getGuestId())
+                .orElseThrow(() -> new ResourceNotFoundException("Guest with id " + request.getGuestId() + " was not found."));
+
+        CancellationPolicy policy = resolvePolicy(request.getPolicyId());
+
+        Booking booking = Booking.builder()
+                .unitId(request.getUnitId())
+                .guest(guest)
+                .policy(policy)
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
+                .totalPrice(request.getTotalPrice())
+                .status(BookingStatus.PENDING)
+                .build();
+
+        Booking savedBooking = bookingRepository.save(booking);
+
+        BookingStatusLog statusLog = BookingStatusLog.builder()
+                .booking(savedBooking)
+                .oldStatus(null)
+                .newStatus(BookingStatus.PENDING)
+                .changedAt(Instant.now())
+                .note("Initial booking state")
+                .build();
+
+        bookingStatusLogRepository.save(statusLog);
     }
 
+    @Transactional(readOnly = true)
     public BookingResponse getBookingById(Long id) {
-        throw new UnsupportedOperationException("Booking lookup will be implemented in the next step.");
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking with id " + id + " was not found."));
+
+        return bookingMapper.toResponse(booking);
     }
 
+    @Transactional
     public void updateStatus(Long bookingId, UpdateBookingStatusRequest request) {
-        throw new UnsupportedOperationException("Booking status update will be implemented in the next step.");
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking with id " + bookingId + " was not found."));
+
+        if (booking.getStatus() == request.getStatus()) {
+            throw new BadRequestException("Booking already has status " + request.getStatus() + ".");
+        }
+
+        BookingStatus previousStatus = booking.getStatus();
+        booking.setStatus(request.getStatus());
+        bookingRepository.save(booking);
+
+        BookingStatusLog statusLog = BookingStatusLog.builder()
+                .booking(booking)
+                .oldStatus(previousStatus)
+                .newStatus(request.getStatus())
+                .changedAt(Instant.now())
+                .note(request.getNote())
+                .build();
+
+        bookingStatusLogRepository.save(statusLog);
     }
 
+    @Transactional(readOnly = true)
     public PricePreviewResponse getPricePreview(Long bookingId) {
-        throw new UnsupportedOperationException("Booking price preview will be implemented in the next step.");
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking with id " + bookingId + " was not found."));
+
+        return bookingMapper.toPricePreview(booking);
+    }
+
+    private void validateBookingDates(CreateBookingRequest request) {
+        if (!request.getEndDate().isAfter(request.getStartDate())) {
+            throw new BadRequestException("Booking end date must be after start date.");
+        }
+    }
+
+    private CancellationPolicy resolvePolicy(Long policyId) {
+        if (policyId == null) {
+            return null;
+        }
+
+        return cancellationPolicyRepository.findById(policyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cancellation policy with id " + policyId + " was not found."));
     }
 }
