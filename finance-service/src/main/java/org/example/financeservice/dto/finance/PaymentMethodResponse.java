@@ -8,5 +8,5 @@ import lombok.Value;
 public class PaymentMethodResponse {
     Long id;
     String methodName;
-    boolean isActive;
+    boolean active;
 }

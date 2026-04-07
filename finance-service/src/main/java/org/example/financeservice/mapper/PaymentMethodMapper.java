@@ -11,7 +11,7 @@ public class PaymentMethodMapper {
         return PaymentMethodResponse.builder()
                 .id(paymentMethod.getId())
                 .methodName(paymentMethod.getMethodName())
-                .isActive(paymentMethod.isActive())
+                .active(paymentMethod.isActive())
                 .build();
     }
 }

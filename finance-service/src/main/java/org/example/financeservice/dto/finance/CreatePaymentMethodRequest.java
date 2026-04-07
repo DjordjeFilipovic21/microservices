@@ -10,5 +10,5 @@ public class CreatePaymentMethodRequest {
     @NotBlank
     String methodName;
 
-    boolean isActive;
+    boolean active;
 }
