@@ -1,5 +1,7 @@
 package org.example.bookingservice.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.bookingservice.dto.booking.BookingResponse;
@@ -20,29 +22,34 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/bookings")
 @RequiredArgsConstructor
+@Tag(name = "Bookings", description = "Endpoints for managing reservations and booking status changes.")
 public class BookingController {
 
     private final BookingService bookingService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create booking", description = "Creates a new booking for an existing guest and optional cancellation policy.")
     public void createBooking(@Valid @RequestBody CreateBookingRequest request) {
         bookingService.createBooking(request);
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get booking by id", description = "Returns a single booking by its identifier.")
     public BookingResponse getBookingById(@PathVariable Long id) {
         return bookingService.getBookingById(id);
     }
 
     @PutMapping("/{id}/status")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Update booking status", description = "Changes the current booking status and writes a status log entry.")
     public void updateBookingStatus(@PathVariable Long id,
                                     @Valid @RequestBody UpdateBookingStatusRequest request) {
         bookingService.updateStatus(id, request);
     }
 
     @GetMapping("/{id}/price-preview")
+    @Operation(summary = "Get booking price preview", description = "Returns the currently stored total price for a booking.")
     public PricePreviewResponse getPricePreview(@PathVariable Long id) {
         return bookingService.getPricePreview(id);
     }

@@ -1,5 +1,7 @@
 package org.example.bookingservice.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.bookingservice.dto.guest.CreateGuestRequest;
@@ -19,22 +21,26 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/guests")
 @RequiredArgsConstructor
+@Tag(name = "Guests", description = "Endpoints for creating and retrieving guest records.")
 public class GuestController {
 
     private final GuestService guestService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create guest", description = "Registers a new guest in the booking service.")
     public void createGuest(@Valid @RequestBody CreateGuestRequest request) {
         guestService.createGuest(request);
     }
 
     @GetMapping
+    @Operation(summary = "List guests", description = "Returns all registered guests.")
     public List<GuestResponse> getAllGuests() {
         return guestService.getAllGuests();
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get guest by id", description = "Returns a single guest by identifier.")
     public GuestResponse getGuestById(@PathVariable Long id) {
         return guestService.getGuestById(id);
     }

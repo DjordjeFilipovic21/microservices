@@ -1,5 +1,7 @@
 package org.example.financeservice.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.financeservice.dto.finance.CreateTaxRateRequest;
@@ -19,22 +21,26 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/tax-rates")
 @RequiredArgsConstructor
+@Tag(name = "Tax Rates", description = "Endpoints for managing tax rate definitions.")
 public class TaxRateController {
 
     private final TaxRateService taxRateService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create tax rate", description = "Creates a new tax rate entry.")
     public void createTaxRate(@Valid @RequestBody CreateTaxRateRequest request) {
         taxRateService.createTaxRate(request);
     }
 
     @GetMapping
+    @Operation(summary = "List tax rates", description = "Returns all configured tax rates.")
     public List<TaxRateResponse> getAllTaxRates() {
         return taxRateService.getAllTaxRates();
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get tax rate by id", description = "Returns a single tax rate by identifier.")
     public TaxRateResponse getTaxRateById(@PathVariable Long id) {
         return taxRateService.getTaxRateById(id);
     }
