@@ -17,3 +17,8 @@ values (1, 1, 1, 475.00, 570.00, 'ISSUED');
 merge into transactions (id, invoice_id, payment_method_id, amount, transaction_date)
 key (id)
 values (1, 1, 1, 570.00, CURRENT_TIMESTAMP);
+
+alter table tax_rates alter column id restart with 100;
+alter table payment_methods alter column id restart with 100;
+alter table invoices alter column id restart with 100;
+alter table transactions alter column id restart with 100;

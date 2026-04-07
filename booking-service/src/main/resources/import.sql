@@ -17,3 +17,9 @@ values (1, 1, 'Breakfast', 25.00);
 merge into booking_status_logs (id, booking_id, old_status, new_status, changed_at, note)
 key (id)
 values (1, 1, null, 'PENDING', CURRENT_TIMESTAMP, 'Initial booking state');
+
+alter table guests alter column id restart with 100;
+alter table cancellation_policies alter column id restart with 100;
+alter table bookings alter column id restart with 100;
+alter table add_on_items alter column id restart with 100;
+alter table booking_status_logs alter column id restart with 100;
