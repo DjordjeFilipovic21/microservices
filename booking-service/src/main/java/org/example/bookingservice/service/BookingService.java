@@ -2,6 +2,7 @@ package org.example.bookingservice.service;
 
 import lombok.RequiredArgsConstructor;
 import org.example.bookingservice.dto.booking.BookingResponse;
+import org.example.bookingservice.dto.booking.BookingSummaryResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
 import org.example.bookingservice.dto.booking.UpdateBookingStatusRequest;
@@ -76,6 +77,14 @@ public class BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Booking with id " + id + " was not found."));
 
         return bookingMapper.toResponse(booking);
+    }
+
+    @Transactional(readOnly = true)
+    public BookingSummaryResponse getBookingSummary(Long id) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking with id " + id + " was not found."));
+
+        return bookingMapper.toSummaryResponse(booking);
     }
 
     @Transactional

@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.bookingservice.dto.booking.BookingResponse;
+import org.example.bookingservice.dto.booking.BookingSummaryResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
 import org.example.bookingservice.dto.booking.UpdateBookingStatusRequest;
@@ -38,6 +39,12 @@ public class BookingController {
     @Operation(summary = "Get booking by id", description = "Returns a single booking by its identifier.")
     public BookingResponse getBookingById(@PathVariable Long id) {
         return bookingService.getBookingById(id);
+    }
+
+    @GetMapping("/{id}/summary")
+    @Operation(summary = "Get booking summary", description = "Returns a compact booking DTO intended for internal microservice communication.")
+    public BookingSummaryResponse getBookingSummary(@PathVariable Long id) {
+        return bookingService.getBookingSummary(id);
     }
 
     @PutMapping("/{id}/status")
