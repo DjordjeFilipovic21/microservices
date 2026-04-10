@@ -2,6 +2,8 @@ package org.example.bookingservice.service;
 
 import lombok.RequiredArgsConstructor;
 import org.example.bookingservice.dto.booking.BookingResponse;
+import org.example.bookingservice.dto.booking.BookingRevenueSummaryResponse;
+import org.example.bookingservice.dto.booking.BookingSearchResponse;
 import org.example.bookingservice.dto.booking.BookingSummaryResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
@@ -24,8 +26,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -131,10 +134,38 @@ public class BookingService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
+    public List<BookingSearchResponse> searchBookings(BookingStatus status,
+                                                      String guestEmail,
+                                                      LocalDate startFrom,
+                                                      LocalDate endTo) {
+        validateSearchDates(startFrom, endTo);
+        return bookingRepository.searchBookings(status, normalizeSearchText(guestEmail), startFrom, endTo);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingRevenueSummaryResponse> getRevenueSummaryByStatus() {
+        return bookingRepository.summarizeRevenueByStatus();
+    }
+
     private void validateBookingDates(CreateBookingRequest request) {
         if (!request.getEndDate().isAfter(request.getStartDate())) {
             throw new BadRequestException("Booking end date must be after start date.");
         }
+    }
+
+    private void validateSearchDates(LocalDate startFrom, LocalDate endTo) {
+        if (startFrom != null && endTo != null && endTo.isBefore(startFrom)) {
+            throw new BadRequestException("Search end date must not be before search start date.");
+        }
+    }
+
+    private String normalizeSearchText(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        return value.trim();
     }
 
     private CancellationPolicy resolvePolicy(Long policyId) {
