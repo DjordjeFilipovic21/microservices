@@ -10,6 +10,9 @@ Booking servis pokriva domen rezervacija i gostiju.
 
 Servis radi na portu `8081`.
 
+## Z1
+
+
 ## Swagger i H2
 
 - Swagger UI: `http://localhost:8081/swagger-ui.html`
@@ -29,6 +32,8 @@ H2 konekcija:
 - `GET /api/v1/guests/{id}`
 - `POST /api/v1/bookings`
 - `GET /api/v1/bookings/{id}`
+- `GET /api/v1/bookings/search`
+- `GET /api/v1/bookings/revenue-summary`
 - `PUT /api/v1/bookings/{id}/status`
 - `GET /api/v1/bookings/{id}/price-preview`
 - `POST /api/v1/cancellation-policies`
@@ -56,3 +61,37 @@ Pri startu se izvrsavaju:
 - `import.sql`
 
 Seed podaci ubacuju po jednog gosta, cancellation policy, booking, add-on item i booking status log.
+
+## Z2 - slozeni upiti
+
+Booking servis sadrzi dva slozena upita za demonstraciju cetvrte tacke zadatka 2.
+
+1. `GET /api/v1/bookings/search`
+
+Ovaj endpoint koristi JPQL `JOIN` nad:
+
+- `Booking`
+- `Guest`
+- `CancellationPolicy`
+
+Podrzani filteri:
+
+- `status`
+- `guestEmail`
+- `startFrom`
+- `endTo`
+
+Primer:
+
+```text
+GET /api/v1/bookings/search?status=PENDING&guestEmail=ana&startFrom=2026-05-01&endTo=2026-05-31
+```
+
+2. `GET /api/v1/bookings/revenue-summary`
+
+Ovaj endpoint koristi agregaciju po statusu rezervacije i vraca:
+
+- broj rezervacija po statusu
+- zbir booking cena
+- zbir add-on cena
+- ukupan kombinovani prihod
