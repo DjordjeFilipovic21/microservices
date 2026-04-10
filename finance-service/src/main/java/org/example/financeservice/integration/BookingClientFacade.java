@@ -25,10 +25,13 @@ public class BookingClientFacade {
     @Retry(name = BOOKING_SERVICE_RETRY, fallbackMethod = "fallbackBookingDetails")
     @CircuitBreaker(name = BOOKING_SERVICE_CIRCUIT_BREAKER, fallbackMethod = "fallbackBookingDetails")
     public BookingClientResult<RemoteBookingResponse> getBooking(Long bookingId) {
+        log.info("Calling booking-service for booking details. bookingId={}", bookingId);
         try {
             RemoteBookingResponse response = bookingClient.getBookingById(bookingId);
+            log.info("booking-service returned booking details. bookingId={} status={}", bookingId, response.getStatus());
             return bookingReferenceFactory.success(bookingId, response);
         } catch (FeignException.NotFound exception) {
+            log.warn("booking-service returned 404 for booking details. bookingId={}", bookingId);
             return bookingReferenceFactory.notFound(bookingId);
         }
     }
@@ -36,10 +39,15 @@ public class BookingClientFacade {
     @Retry(name = BOOKING_SERVICE_RETRY, fallbackMethod = "fallbackBookingPricePreview")
     @CircuitBreaker(name = BOOKING_SERVICE_CIRCUIT_BREAKER, fallbackMethod = "fallbackBookingPricePreview")
     public BookingClientResult<RemoteBookingPricePreviewResponse> getBookingPricePreview(Long bookingId) {
+        log.info("Calling booking-service for booking price preview. bookingId={}", bookingId);
         try {
             RemoteBookingPricePreviewResponse response = bookingClient.getBookingPricePreview(bookingId);
+            log.info("booking-service returned booking price preview. bookingId={} totalPrice={}",
+                    bookingId,
+                    response.getTotalPrice());
             return bookingReferenceFactory.success(bookingId, response);
         } catch (FeignException.NotFound exception) {
+            log.warn("booking-service returned 404 for booking price preview. bookingId={}", bookingId);
             return bookingReferenceFactory.notFound(bookingId);
         }
     }
@@ -47,10 +55,13 @@ public class BookingClientFacade {
     @Retry(name = BOOKING_SERVICE_RETRY, fallbackMethod = "fallbackBookingSummary")
     @CircuitBreaker(name = BOOKING_SERVICE_CIRCUIT_BREAKER, fallbackMethod = "fallbackBookingSummary")
     public BookingClientResult<RemoteBookingSummaryResponse> getBookingSummary(Long bookingId) {
+        log.info("Calling booking-service for booking summary. bookingId={}", bookingId);
         try {
             RemoteBookingSummaryResponse response = bookingClient.getBookingSummary(bookingId);
+            log.info("booking-service returned booking summary. bookingId={} status={}", bookingId, response.getStatus());
             return bookingReferenceFactory.success(bookingId, response);
         } catch (FeignException.NotFound exception) {
+            log.warn("booking-service returned 404 for booking summary. bookingId={}", bookingId);
             return bookingReferenceFactory.notFound(bookingId);
         }
     }
