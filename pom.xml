@@ -22,6 +22,7 @@
     <modules>
         <module>booking-service</module>
         <module>finance-service</module>
+        <module>auth-service</module>
     </modules>
 
     <properties>
