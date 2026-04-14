@@ -37,6 +37,9 @@ build/
 /data/financedb.trace.db
 /data/bookingdb.lock.db
 /booking-service/data/bookingdb.mv.db
+/auth-service/data/authdb.lock.db
+/auth-service/data/authdb.mv.db
+/auth-service/data/authdb.trace.db
 /data/bookingdb.mv.db
 /data/bookingdb.trace.db
 /data/

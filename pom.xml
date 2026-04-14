@@ -21,6 +21,7 @@
 
     <modules>
         <module>accommodation-service</module>
+        <module>auth-service</module>
         <module>booking-service</module>
         <module>finance-service</module>
         <module>maintenance-service</module>
