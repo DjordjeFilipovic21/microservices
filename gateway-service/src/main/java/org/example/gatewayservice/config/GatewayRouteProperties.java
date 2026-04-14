@@ -7,6 +7,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "gateway.routes")
 public record GatewayRouteProperties(
+        @NotBlank String authServiceUrl,
         @NotBlank String bookingServiceUrl,
         @NotBlank String financeServiceUrl
 ) {
