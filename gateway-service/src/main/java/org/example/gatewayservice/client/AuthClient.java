@@ -5,6 +5,7 @@ import org.example.gatewayservice.dto.auth.AuthValidationResponse;
 import org.example.gatewayservice.exception.AuthServiceUnavailableException;
 import org.example.gatewayservice.exception.GatewayAuthException;
 import org.example.gatewayservice.exception.InvalidApiKeyException;
+import org.example.gatewayservice.security.GatewayHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -13,8 +14,6 @@ import reactor.core.publisher.Mono;
 
 @Component
 public class AuthClient {
-
-    public static final String API_KEY_HEADER = "X-API-KEY";
 
     private final WebClient webClient;
 
@@ -27,7 +26,7 @@ public class AuthClient {
     public Mono<AuthValidationResponse> validateApiKey(String apiKey) {
         return webClient.get()
                 .uri("/api/v1/auth/validate")
-                .header(API_KEY_HEADER, apiKey)
+                .header(GatewayHeaders.API_KEY, apiKey)
                 .retrieve()
                 .onStatus(status -> status == HttpStatus.UNAUTHORIZED,
                         response -> Mono.error(new InvalidApiKeyException("Invalid API key")))

@@ -4,6 +4,7 @@ import org.example.gatewayservice.client.AuthClient;
 import org.example.gatewayservice.dto.auth.AuthValidationResponse;
 import org.example.gatewayservice.exception.AuthServiceUnavailableException;
 import org.example.gatewayservice.exception.InvalidApiKeyException;
+import org.example.gatewayservice.security.GatewayHeaders;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -36,7 +37,7 @@ public class ApiKeyAuthenticationFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
-        String apiKey = exchange.getRequest().getHeaders().getFirst(AuthClient.API_KEY_HEADER);
+        String apiKey = exchange.getRequest().getHeaders().getFirst(GatewayHeaders.API_KEY);
         if (!StringUtils.hasText(apiKey)) {
             return errorResponseWriter.write(exchange, HttpStatus.UNAUTHORIZED, "Missing X-API-KEY header");
         }
