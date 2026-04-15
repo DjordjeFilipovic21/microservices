@@ -6,8 +6,10 @@ Repozitorijum trenutno sadrzi sledece mikroservise:
 - `gateway-service`
 - `booking-service`
 - `finance-service`
+- `advantures-service`
+- `guides-service`
 
-Oba servisa su Spring Boot aplikacije sa odvojenim H2 bazama i Swagger/OpenAPI dokumentacijom.
+Svi servisi su Spring Boot aplikacije sa odvojenim H2 bazama i Swagger/OpenAPI dokumentacijom.
 
 ### Portovi
 
@@ -15,6 +17,8 @@ Oba servisa su Spring Boot aplikacije sa odvojenim H2 bazama i Swagger/OpenAPI d
 - gateway-service: `8080`
 - booking-service: `8081`
 - finance-service: `8082`
+- advantures-service: `8085`
+- guides-service: `8086`
 
 *drugi mikroservisi bi trebalo da koriste različite portove*
 
