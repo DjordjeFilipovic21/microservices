@@ -56,6 +56,12 @@ H2 konekcija:
   - provera da radnik ima odgovarajuću specijalnost za task
   - provera da ne postoji dupli aktivni radni nalog za isti `unitId`, task i datum
 
+## Globalna integracija
+
+- `maintenance-service` prosleđuje `X-Request-Id`, `X-Authenticated-User` i `X-User-Role` kroz Feign pozive ka `accommodation-service`.
+- Ako zaglavlja ne stignu sa spoljnog zahteva, servis generiše sistemske identifikacione vrednosti za interni poziv.
+- Dolazni zahtevi validiraju konzistentnost identifikacionih zaglavlja pre ulaska u kontrolere.
+
 ## Glavni endpointi
 
 - `POST /api/v1/workers`

@@ -95,3 +95,12 @@ Ovaj endpoint koristi agregaciju po statusu rezervacije i vraca:
 - zbir booking cena
 - zbir add-on cena
 - ukupan kombinovani prihod
+
+## Globalna integracija
+
+Booking servis izlaže interne DTO endpoint-e za `accommodation-service`:
+
+- `GET /api/v1/bookings/internal/units/{unitId}/summary`
+- `GET /api/v1/bookings/internal/units/{unitId}/occupancy?date=`
+
+Za ove pozive validiraju se identifikaciona zaglavlja `X-Request-Id`, `X-Authenticated-User` i `X-User-Role`.

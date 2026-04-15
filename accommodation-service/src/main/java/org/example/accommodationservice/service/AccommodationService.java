@@ -22,6 +22,9 @@ import org.example.accommodationservice.entity.Unit;
 import org.example.accommodationservice.entity.enums.UnitType;
 import org.example.accommodationservice.exception.BadRequestException;
 import org.example.accommodationservice.exception.ResourceNotFoundException;
+import org.example.accommodationservice.integration.BookingClientFacade;
+import org.example.accommodationservice.integration.BookingClientResult;
+import org.example.accommodationservice.integration.IntegrationResultStatus;
 import org.example.accommodationservice.mapper.AccommodationMapper;
 import org.example.accommodationservice.repository.AvailabilityCalendarRepository;
 import org.example.accommodationservice.repository.FacilityRepository;
@@ -47,6 +50,7 @@ public class AccommodationService {
     private final PriceTierRepository priceTierRepository;
     private final AvailabilityCalendarRepository availabilityCalendarRepository;
     private final AccommodationMapper accommodationMapper;
+    private final BookingClientFacade bookingClientFacade;
 
     @Transactional
     public UnitResponse createUnit(CreateUnitRequest request) {
@@ -81,6 +85,14 @@ public class AccommodationService {
     @Transactional
     public void deleteUnit(Long id) {
         Unit unit = getUnitEntity(id);
+        BookingClientResult<org.example.accommodationservice.dto.integration.RemoteUnitBookingSummaryResponse> bookingSummary =
+                bookingClientFacade.getUnitBookingSummary(id);
+        if (bookingSummary.getStatus() == IntegrationResultStatus.SERVICE_UNAVAILABLE) {
+            throw new BadRequestException("Unit deletion is blocked because booking-service is currently unavailable.");
+        }
+        if (bookingSummary.isSuccess() && bookingSummary.getPayload().isHasActiveBookings()) {
+            throw new BadRequestException("Unit cannot be deleted while active bookings still exist.");
+        }
         unitRepository.delete(unit);
     }
 
@@ -209,6 +221,23 @@ public class AccommodationService {
                 .filter(entry -> !date.isBefore(entry.getBlockedFrom()) && !date.isAfter(entry.getBlockedTo()))
                 .findFirst()
                 .orElse(null);
+
+        BookingClientResult<org.example.accommodationservice.dto.integration.RemoteUnitOccupancyResponse> occupancyResult =
+                bookingClientFacade.getUnitOccupancy(unitId, date);
+
+        if (occupancyResult.getStatus() == IntegrationResultStatus.SERVICE_UNAVAILABLE) {
+            throw new BadRequestException("Availability cannot be resolved because booking-service is currently unavailable.");
+        }
+
+        if (occupancyResult.isSuccess() && occupancyResult.getPayload().isOccupied()) {
+            return UnitAvailabilityStatusResponse.builder()
+                    .unitId(unitId)
+                    .unitName(unit.getName())
+                    .checkedDate(date)
+                    .available(false)
+                    .blockingReason("Occupied by booking " + occupancyResult.getPayload().getBookingId())
+                    .build();
+        }
 
         return UnitAvailabilityStatusResponse.builder()
                 .unitId(unitId)

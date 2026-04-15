@@ -41,6 +41,15 @@ H2 konekcija:
   - `GET /api/v1/units/facility-summary`
 - Ovaj servis učestvuje u internoj komunikaciji isključivo preko DTO objekata.
 
+## Globalna integracija
+
+- `accommodation-service` sada koristi OpenFeign prema `booking-service`.
+- Zaglavlja `X-Request-Id`, `X-Authenticated-User` i `X-User-Role` automatski se prosleđuju dalje ka `booking-service`.
+- Pri proveri dostupnosti jedinice kombinuju se:
+  - lokalni `AvailabilityCalendar`
+  - zauzetost iz `booking-service`
+- Brisanje jedinice je blokirano ako `booking-service` prijavi aktivne rezervacije.
+
 ## Glavni endpointi
 
 - `POST /api/v1/units`
