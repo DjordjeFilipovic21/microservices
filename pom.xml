@@ -22,6 +22,8 @@
     <modules>
         <module>booking-service</module>
         <module>finance-service</module>
+        <module>advantures-service</module>
+        <module>guides-service</module>
     </modules>
 
     <properties>

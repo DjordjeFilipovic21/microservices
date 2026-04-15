@@ -1,16 +1,20 @@
 ## Projekat iz programiranja sistema
 
-Repozitorijum trenutno sadrzi dva mikroservisa za prvi zadatak:
+Repozitorijum trenutno sadrzi cetiri mikroservisa:
 
 - `booking-service`
 - `finance-service`
+- `advantures-service`
+- `guides-service`
 
-Oba servisa su Spring Boot aplikacije sa odvojenim H2 bazama i Swagger/OpenAPI dokumentacijom.
+Svi servisi su Spring Boot aplikacije sa odvojenim H2 bazama i Swagger/OpenAPI dokumentacijom.
 
 ### Portovi
 
 - booking-service: `8081`
 - finance-service: `8082`
+- advantures-service: `8085`
+- guides-service: `8086`
 
 *drugi mikroservisi bi trebalo da koriste različite portove*
 
