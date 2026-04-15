@@ -8,6 +8,8 @@ import org.example.bookingservice.dto.booking.BookingSummaryResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
 import org.example.bookingservice.dto.booking.UpdateBookingStatusRequest;
+import org.example.bookingservice.dto.integration.UnitBookingSummaryResponse;
+import org.example.bookingservice.dto.integration.UnitOccupancyResponse;
 import org.example.bookingservice.entity.AddOnItem;
 import org.example.bookingservice.entity.Booking;
 import org.example.bookingservice.entity.BookingStatusLog;
@@ -148,6 +150,38 @@ public class BookingService {
         return bookingRepository.summarizeRevenueByStatus();
     }
 
+    @Transactional(readOnly = true)
+    public UnitBookingSummaryResponse getUnitBookingSummary(Long unitId) {
+        long activeBookingCount = bookingRepository.countByUnitIdAndStatusIn(unitId, activeStatuses());
+        return UnitBookingSummaryResponse.builder()
+                .unitId(unitId)
+                .activeBookingCount(activeBookingCount)
+                .hasActiveBookings(activeBookingCount > 0)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public UnitOccupancyResponse getUnitOccupancy(Long unitId, LocalDate date) {
+        return bookingRepository.findFirstByUnitIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThan(
+                        unitId,
+                        activeStatuses(),
+                        date,
+                        date
+                )
+                .map(booking -> UnitOccupancyResponse.builder()
+                        .unitId(unitId)
+                        .date(date)
+                        .occupied(true)
+                        .bookingId(booking.getId())
+                        .bookingStatus(booking.getStatus())
+                        .build())
+                .orElseGet(() -> UnitOccupancyResponse.builder()
+                        .unitId(unitId)
+                        .date(date)
+                        .occupied(false)
+                        .build());
+    }
+
     private void validateBookingDates(CreateBookingRequest request) {
         if (!request.getEndDate().isAfter(request.getStartDate())) {
             throw new BadRequestException("Booking end date must be after start date.");
@@ -179,5 +213,9 @@ public class BookingService {
 
     private BigDecimal scaleAmount(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private List<BookingStatus> activeStatuses() {
+        return List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
     }
 }

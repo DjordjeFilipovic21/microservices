@@ -20,10 +20,14 @@
     <description>Glavni pom za module/mikroservise.</description>
 
     <modules>
+        <module>accommodation-service</module>
+        <module>auth-service</module>
         <module>booking-service</module>
         <module>finance-service</module>
         <module>advantures-service</module>
         <module>guides-service</module>
+        <module>gateway-service</module>
+        <module>maintenance-service</module>
     </modules>
 
     <properties>

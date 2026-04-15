@@ -11,6 +11,8 @@ import org.example.bookingservice.dto.booking.BookingSummaryResponse;
 import org.example.bookingservice.dto.booking.CreateBookingRequest;
 import org.example.bookingservice.dto.booking.PricePreviewResponse;
 import org.example.bookingservice.dto.booking.UpdateBookingStatusRequest;
+import org.example.bookingservice.dto.integration.UnitBookingSummaryResponse;
+import org.example.bookingservice.dto.integration.UnitOccupancyResponse;
 import org.example.bookingservice.entity.enums.BookingStatus;
 import org.example.bookingservice.service.BookingService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -89,5 +91,18 @@ public class BookingController {
     @Operation(summary = "Get booking price preview", description = "Returns the currently stored total price for a booking.")
     public PricePreviewResponse getPricePreview(@PathVariable Long id) {
         return bookingService.getPricePreview(id);
+    }
+
+    @GetMapping("/internal/units/{unitId}/summary")
+    @Operation(summary = "Get unit booking summary", description = "Internal endpoint used by accommodation-service for checking active bookings tied to a unit.")
+    public UnitBookingSummaryResponse getUnitBookingSummary(@PathVariable Long unitId) {
+        return bookingService.getUnitBookingSummary(unitId);
+    }
+
+    @GetMapping("/internal/units/{unitId}/occupancy")
+    @Operation(summary = "Get unit occupancy status", description = "Internal endpoint used by accommodation-service for checking whether a unit is occupied on a given date.")
+    public UnitOccupancyResponse getUnitOccupancy(@PathVariable Long unitId,
+                                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return bookingService.getUnitOccupancy(unitId, date);
     }
 }
