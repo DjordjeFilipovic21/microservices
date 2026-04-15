@@ -17,15 +17,17 @@ public class ResponseHeadersFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         long startedAt = System.nanoTime();
 
-        return chain.filter(exchange)
-                .doFinally(signalType -> {
-                    long durationMs = (System.nanoTime() - startedAt) / 1_000_000;
-                    exchange.getResponse().getHeaders().set(
-                            GatewayHeaders.GATEWAY_PROCESSING_TIME_MS,
-                            Long.toString(durationMs)
-                    );
-                    exchange.getResponse().getHeaders().set(GatewayHeaders.ECO_SERVICE_STATUS, ECO_STATUS_VALUE);
-                });
+        exchange.getResponse().beforeCommit(() -> {
+            long durationMs = (System.nanoTime() - startedAt) / 1_000_000;
+            exchange.getResponse().getHeaders().set(
+                    GatewayHeaders.GATEWAY_PROCESSING_TIME_MS,
+                    Long.toString(durationMs)
+            );
+            exchange.getResponse().getHeaders().set(GatewayHeaders.ECO_SERVICE_STATUS, ECO_STATUS_VALUE);
+            return Mono.empty();
+        });
+
+        return chain.filter(exchange);
     }
 
     @Override
