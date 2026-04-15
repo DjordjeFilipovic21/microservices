@@ -6,6 +6,8 @@ Repozitorijum trenutno sadrzi sledece mikroservise:
 - `gateway-service`
 - `booking-service`
 - `finance-service`
+- `accommodation-service`
+- `maintenance-service`
 - `advantures-service`
 - `guides-service`
 
@@ -17,6 +19,8 @@ Svi servisi su Spring Boot aplikacije sa odvojenim H2 bazama i Swagger/OpenAPI d
 - gateway-service: `8080`
 - booking-service: `8081`
 - finance-service: `8082`
+- accommodation-service: `8083`
+- maintenance-service: `8084`
 - advantures-service: `8085`
 - guides-service: `8086`
 

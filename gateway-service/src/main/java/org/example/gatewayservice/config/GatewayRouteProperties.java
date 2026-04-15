@@ -9,6 +9,10 @@ import org.springframework.validation.annotation.Validated;
 public record GatewayRouteProperties(
         @NotBlank String authServiceUrl,
         @NotBlank String bookingServiceUrl,
-        @NotBlank String financeServiceUrl
+        @NotBlank String financeServiceUrl,
+        @NotBlank String accommodationServiceUrl,
+        @NotBlank String maintenanceServiceUrl,
+        @NotBlank String adventuresServiceUrl,
+        @NotBlank String guidesServiceUrl
 ) {
 }

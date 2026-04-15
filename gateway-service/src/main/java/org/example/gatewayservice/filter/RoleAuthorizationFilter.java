@@ -12,6 +12,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
+import java.util.UUID;
+
 @Component
 public class RoleAuthorizationFilter implements GlobalFilter, Ordered {
 
@@ -62,10 +65,26 @@ public class RoleAuthorizationFilter implements GlobalFilter, Ordered {
                     headers.remove(GatewayHeaders.API_KEY);
                     headers.set(GatewayHeaders.AUTHENTICATED_USER, authenticatedUser.username());
                     headers.set(GatewayHeaders.AUTHENTICATED_USER_ID, authenticatedUser.userId().toString());
-                    headers.set(GatewayHeaders.USER_ROLES, String.join(",", authenticatedUser.roles()));
+                    headers.set(GatewayHeaders.USER_ROLE, primaryRole(authenticatedUser.roles()));
+                    if (!headers.containsKey(GatewayHeaders.REQUEST_ID)) {
+                        headers.set(GatewayHeaders.REQUEST_ID, UUID.randomUUID().toString());
+                    }
                 })
                 .build();
 
         return exchange.mutate().request(request).build();
+    }
+
+    private String primaryRole(List<String> roles) {
+        if (roles.contains("ADMIN")) {
+            return "ADMIN";
+        }
+        if (roles.contains("GUIDE")) {
+            return "GUIDE";
+        }
+        if (roles.contains("GUEST")) {
+            return "GUEST";
+        }
+        return roles.isEmpty() ? "" : roles.getFirst();
     }
 }

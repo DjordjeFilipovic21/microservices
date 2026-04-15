@@ -1,6 +1,21 @@
 # Gateway Service
 
-Gateway Service je centralna ulazna tacka sistema. Spoljni klijenti treba da zovu Gateway na portu `8080`, a Gateway zatim validira identitet, proverava pristup ruti i prosledjuje zahtev internim servisima.
+Gateway Service je centralna ulazna tacka sistema. Spoljni klijenti zovu Gateway na portu `8080`, a Gateway validira identitet preko Auth Service-a, proverava role, primenjuje rate limiting i prosledjuje zahtev internim servisima.
+
+## Portovi
+
+| Servis | Port |
+| --- | --- |
+| `gateway-service` | `8080` |
+| `auth-service` | `8079` |
+| `booking-service` | `8081` |
+| `finance-service` | `8082` |
+| `accommodation-service` | `8083` |
+| `maintenance-service` | `8084` |
+| `advantures-service` | `8085` |
+| `guides-service` | `8086` |
+
+## Rute
 
 | Gateway path | Interni servis |
 | --- | --- |
@@ -10,6 +25,19 @@ Gateway Service je centralna ulazna tacka sistema. Spoljni klijenti treba da zov
 | `/api/v1/invoices/**` | `finance-service` |
 | `/api/v1/payment-methods/**` | `finance-service` |
 | `/api/v1/tax-rates/**` | `finance-service` |
+| `/api/v1/units/*/maintenance-logs/**` | `maintenance-service` |
+| `/api/v1/units/**` | `accommodation-service` |
+| `/api/v1/facilities/**` | `accommodation-service` |
+| `/api/v1/price-tiers/**` | `accommodation-service` |
+| `/api/v1/availability-blocks/**` | `accommodation-service` |
+| `/api/v1/work-orders/**` | `maintenance-service` |
+| `/api/v1/workers/**` | `maintenance-service` |
+| `/api/v1/tasks/**` | `maintenance-service` |
+| `/api/v1/integration/**` | `maintenance-service` |
+| `/api/v1/adventures/**` | `advantures-service` |
+| `/api/v1/guides/**` | `guides-service` |
+
+Ruta za maintenance logs mora biti definisana pre generalne `/api/v1/units/**` rute, jer bi inace zahtev otisao na accommodation servis.
 
 ## Public Endpointi
 
@@ -29,14 +57,17 @@ GET http://localhost:8080/api/v1/bookings/1
 X-API-KEY: admin-api-key
 ```
 
+
 Ako key nedostaje ili nije validan, Gateway vraca `401`. Ako Auth Service nije dostupan, Gateway vraca `503`.
 
 ## Role Pravila
 
 - `ADMIN` moze da pristupi svim rutama.
-- `GUEST` moze na `GET /api/v1/bookings/**`, `POST /api/v1/bookings/**`, `GET /api/v1/guests/**` i `GET /api/v1/cancellation-policies/**`.
-- `GUIDE` moze na `GET /api/v1/bookings/**`, `GET /api/v1/guests/**` i `GET /api/v1/cancellation-policies/**`.
+- `GUEST` moze da cita booking/accommodation/adventure/guide rute, kreira booking, rezervise adventure termin i dodaje adventure review.
+- `GUIDE` moze da cita booking/accommodation/adventure/guide rute i upravlja adventure/guide domenima.
 - Finance rute su dozvoljene samo za `ADMIN`.
+- Maintenance rute su dozvoljene samo za `ADMIN`.
+- Accommodation write rute su dozvoljene samo za `ADMIN`.
 
 Kada korisnik nema potrebnu rolu, Gateway vraca `403 Forbidden`.
 
@@ -46,21 +77,25 @@ Gateway ne prosledjuje `X-API-KEY` internim servisima. Umesto toga dodaje:
 
 - `X-Authenticated-User`
 - `X-Authenticated-User-Id`
-- `X-User-Roles`
+- `X-User-Role`
+- `X-Request-Id`
 
 ## Response Headeri
 
-Svaki odgovor sada dobija i:
+Svaki odgovor dobija:
 
 - `X-Gateway-Processing-Time-Ms`
 - `X-Eco-Service-Status: GATEWAY_PROCESSED`
 
 ## Rate Limiting
 
-Kriticne rute trenutno su:
+Kriticne rute su:
 
 - `POST /api/v1/bookings/**`
 - `POST /api/v1/invoices/**`
+- `POST /api/v1/adventures/time-slots/*/reserve`
+- `POST /api/v1/adventures/*/reviews`
+- `POST /api/v1/work-orders/**`
 
 Limit je `5` zahteva u `60` sekundi po kombinaciji `clientIp + userId`. Kada je limit prekoracen, Gateway vraca `429 Too Many Requests`.
 
