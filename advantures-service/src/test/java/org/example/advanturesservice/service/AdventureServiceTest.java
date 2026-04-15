@@ -31,5 +31,17 @@ class AdventureServiceTest {
                 () -> adventureService.reserveSpot(1L, ReserveSpotRequest.builder().participants(20).build())
         );
     }
+
+    @Test
+    void searchPopularShouldRejectInvalidDateRange() {
+        assertThrows(
+                BadRequestException.class,
+                () -> adventureService.searchPopularAdventures(
+                        java.time.LocalDateTime.now().plusDays(1),
+                        java.time.LocalDateTime.now(),
+                        4.0
+                )
+        );
+    }
 }
 

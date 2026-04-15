@@ -1,6 +1,9 @@
 package org.example.advanturesservice.service;
 
 import lombok.RequiredArgsConstructor;
+import org.example.advanturesservice.client.dto.RemoteCertificationResponse;
+import org.example.advanturesservice.client.dto.RemoteGuideLanguageResponse;
+import org.example.advanturesservice.client.dto.RemoteGuideResponse;
 import org.example.advanturesservice.dto.adventure.AdventureRatingResponse;
 import org.example.advanturesservice.dto.adventure.AdventureResponse;
 import org.example.advanturesservice.dto.adventure.CategoryResponse;
@@ -10,6 +13,7 @@ import org.example.advanturesservice.dto.adventure.CreateGearRequirementRequest;
 import org.example.advanturesservice.dto.adventure.CreateReviewRequest;
 import org.example.advanturesservice.dto.adventure.CreateTimeSlotRequest;
 import org.example.advanturesservice.dto.adventure.GearRequirementResponse;
+import org.example.advanturesservice.dto.adventure.GuideEligibilityResponse;
 import org.example.advanturesservice.dto.adventure.ReserveSpotRequest;
 import org.example.advanturesservice.dto.adventure.ReviewResponse;
 import org.example.advanturesservice.dto.adventure.TimeSlotResponse;
@@ -23,6 +27,8 @@ import org.example.advanturesservice.entity.enums.AdventureDifficulty;
 import org.example.advanturesservice.exception.BadRequestException;
 import org.example.advanturesservice.exception.ResourceNotFoundException;
 import org.example.advanturesservice.mapper.AdventureMapper;
+import org.example.advanturesservice.integration.GuidesClientFacade;
+import org.example.advanturesservice.integration.GuidesClientResult;
 import org.example.advanturesservice.repository.AdventureCategoryRepository;
 import org.example.advanturesservice.repository.AdventureRepository;
 import org.example.advanturesservice.repository.AdventureReviewRepository;
@@ -33,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -45,6 +52,7 @@ public class AdventureService {
     private final TimeSlotRepository timeSlotRepository;
     private final GearRequirementRepository gearRequirementRepository;
     private final AdventureReviewRepository reviewRepository;
+    private final GuidesClientFacade guidesClientFacade;
     private final AdventureMapper adventureMapper;
 
     @Transactional
@@ -91,6 +99,18 @@ public class AdventureService {
     @Transactional(readOnly = true)
     public List<AdventureResponse> searchAdventures(AdventureDifficulty difficulty, Long categoryId, BigDecimal maxPrice) {
         return adventureRepository.search(difficulty, categoryId, maxPrice)
+                .stream()
+                .map(adventureMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdventureResponse> searchPopularAdventures(LocalDateTime fromDateTime,
+                                                           LocalDateTime toDateTime,
+                                                           Double minAverageRating) {
+        validateDateTimeRange(fromDateTime, toDateTime);
+
+        return adventureRepository.findPopularAdventures(fromDateTime, toDateTime, minAverageRating)
                 .stream()
                 .map(adventureMapper::toResponse)
                 .toList();
@@ -201,6 +221,51 @@ public class AdventureService {
         return adventureMapper.toRatingResponse(adventureId, average, totalReviews);
     }
 
+    @Transactional(readOnly = true)
+    public GuideEligibilityResponse checkGuideEligibility(Long adventureId, Long guideId, LocalDate onDate) {
+        Adventure adventure = findAdventure(adventureId);
+        LocalDate effectiveDate = onDate != null ? onDate : LocalDate.now();
+
+        validateEligibilityDate(effectiveDate);
+
+        GuidesClientResult<RemoteGuideResponse> guideResult = guidesClientFacade.getGuide(guideId);
+        GuidesClientResult<List<RemoteGuideLanguageResponse>> languagesResult = guidesClientFacade.getGuideLanguages(guideId);
+        GuidesClientResult<List<RemoteCertificationResponse>> certificationsResult = guidesClientFacade.getActiveCertifications(guideId, effectiveDate);
+
+        if (guideResult.isFallback() || languagesResult.isFallback() || certificationsResult.isFallback()) {
+            return GuideEligibilityResponse.builder()
+                    .adventureId(adventureId)
+                    .guideId(guideId)
+                    .guideName(guideResult.getPayload() != null ? guideResult.getPayload().getFullName() : "N/A")
+                    .eligible(false)
+                    .degradedMode(true)
+                    .message(resolveFallbackMessage(guideResult, languagesResult, certificationsResult))
+                    .languages(List.of())
+                    .activeCertifications(0L)
+                    .build();
+        }
+
+        RemoteGuideResponse guide = guideResult.getPayload();
+        List<RemoteGuideLanguageResponse> languages = languagesResult.getPayload();
+        List<RemoteCertificationResponse> certifications = certificationsResult.getPayload();
+
+        validateGuidePresence(guide, guideId);
+        validateGuideLanguageCoverage(languages);
+        validateGuideRatingThreshold(guide.getRating(), adventure.getDifficulty());
+        validateGuideCertificationCoverage(certifications, adventure.getDifficulty());
+
+        return GuideEligibilityResponse.builder()
+                .adventureId(adventureId)
+                .guideId(guideId)
+                .guideName(guide.getFullName())
+                .eligible(true)
+                .degradedMode(false)
+                .message("Guide satisfies current eligibility rules.")
+                .languages(languages.stream().map(RemoteGuideLanguageResponse::getLanguageName).distinct().toList())
+                .activeCertifications((long) certifications.size())
+                .build();
+    }
+
     private Adventure findAdventure(Long id) {
         return adventureRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Adventure with id " + id + " was not found."));
@@ -209,6 +274,60 @@ public class AdventureService {
     private AdventureCategory findCategory(Long categoryId) {
         return categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Category with id " + categoryId + " was not found."));
+    }
+
+    private void validateDateTimeRange(LocalDateTime fromDateTime, LocalDateTime toDateTime) {
+        if (fromDateTime != null && toDateTime != null && !toDateTime.isAfter(fromDateTime)) {
+            throw new BadRequestException("toDateTime must be after fromDateTime.");
+        }
+    }
+
+    private void validateEligibilityDate(LocalDate date) {
+        if (date.isBefore(LocalDate.now())) {
+            throw new BadRequestException("Eligibility date cannot be in the past.");
+        }
+    }
+
+    private void validateGuidePresence(RemoteGuideResponse guide, Long guideId) {
+        if (guide == null || guide.getId() == null) {
+            throw new ResourceNotFoundException("Guide with id " + guideId + " was not found in guides service.");
+        }
+    }
+
+    private void validateGuideLanguageCoverage(List<RemoteGuideLanguageResponse> languages) {
+        if (languages == null || languages.isEmpty()) {
+            throw new BadRequestException("Guide must have at least one language configured.");
+        }
+    }
+
+    private void validateGuideRatingThreshold(BigDecimal rating, AdventureDifficulty difficulty) {
+        BigDecimal minRating = difficulty == AdventureDifficulty.HARD ? new BigDecimal("4.50") : new BigDecimal("3.50");
+        if (rating == null || rating.compareTo(minRating) < 0) {
+            throw new BadRequestException("Guide rating is below required threshold for selected adventure difficulty.");
+        }
+    }
+
+    private void validateGuideCertificationCoverage(List<RemoteCertificationResponse> certifications,
+                                                    AdventureDifficulty difficulty) {
+        if (certifications == null || certifications.isEmpty()) {
+            throw new BadRequestException("Guide must have at least one active certification.");
+        }
+
+        if (difficulty == AdventureDifficulty.HARD && certifications.size() < 2) {
+            throw new BadRequestException("Hard adventures require at least two active guide certifications.");
+        }
+    }
+
+    private String resolveFallbackMessage(GuidesClientResult<RemoteGuideResponse> guideResult,
+                                          GuidesClientResult<List<RemoteGuideLanguageResponse>> languagesResult,
+                                          GuidesClientResult<List<RemoteCertificationResponse>> certificationsResult) {
+        if (guideResult.isFallback()) {
+            return guideResult.getMessage();
+        }
+        if (languagesResult.isFallback()) {
+            return languagesResult.getMessage();
+        }
+        return certificationsResult.getMessage();
     }
 }
 
