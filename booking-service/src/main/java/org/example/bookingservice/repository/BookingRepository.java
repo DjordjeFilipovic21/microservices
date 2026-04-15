@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByStatus(BookingStatus status);
@@ -60,4 +61,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             order by b.status asc
             """)
     List<BookingRevenueSummaryResponse> summarizeRevenueByStatus();
+
+    long countByUnitIdAndStatusIn(Long unitId, List<BookingStatus> statuses);
+
+    Optional<Booking> findFirstByUnitIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThan(Long unitId,
+                                                                                                  List<BookingStatus> statuses,
+                                                                                                  LocalDate startDate,
+                                                                                                  LocalDate endDate);
 }
