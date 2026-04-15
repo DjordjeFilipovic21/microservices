@@ -9,6 +9,7 @@ Servis pokriva domen **Vodici**: profili vodica, jezici, veze vodic-jezik i sert
 - Arhitektura: controller -> service -> repository + DTO + mapper
 - Validacija: Jakarta Bean Validation
 - API dokumentacija: Swagger (springdoc)
+- Monitoring: Spring Boot Actuator
 
 ## Port i adrese
 
@@ -16,6 +17,7 @@ Servis pokriva domen **Vodici**: profili vodica, jezici, veze vodic-jezik i sert
 - Swagger UI: `http://localhost:8086/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8086/api-docs`
 - H2 Console: `http://localhost:8086/h2-console`
+- Actuator health: `http://localhost:8086/actuator/health`
 
 H2 konekcija:
 
@@ -27,17 +29,20 @@ H2 konekcija:
 
 - Sertifikat ne moze biti kreiran sa isteklim datumom (`expirationDate` mora biti u buducnosti).
 - Seed podaci se upisuju samo ako vec ne postoje (`import.sql` je idempotentan).
+- Endpoint `GET /api/v1/guides/certified` koristi slozen upit (JOIN + filter + sortiranje) za pronalazak sertifikovanih vodica.
 
 ## Endpointi
 
 - `POST /api/v1/guides` - kreiranje vodica
 - `GET /api/v1/guides/{id}` - detalj vodica
 - `GET /api/v1/guides?language=&minRating=` - filtriranje vodica
+- `GET /api/v1/guides/certified?language=&minRating=&onDate=` - slozen filter sertifikovanih vodica
 - `PUT /api/v1/guides/{id}` - izmena vodica
 - `DELETE /api/v1/guides/{id}` - brisanje vodica
 - `POST /api/v1/guides/languages` - kreiranje jezika
 - `GET /api/v1/guides/languages` - lista jezika
 - `POST /api/v1/guides/{guideId}/languages` - dodela jezika vodicu
+- `GET /api/v1/guides/{guideId}/languages` - jezici dodeljeni vodicu
 - `POST /api/v1/guides/{guideId}/certifications` - dodavanje sertifikata
 - `GET /api/v1/guides/{guideId}/certifications/active?onDate=` - aktivni sertifikati
 

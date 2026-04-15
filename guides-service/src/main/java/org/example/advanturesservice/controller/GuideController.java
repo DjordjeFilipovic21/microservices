@@ -7,10 +7,12 @@ import org.example.advanturesservice.dto.guide.CertificationResponse;
 import org.example.advanturesservice.dto.guide.CreateCertificationRequest;
 import org.example.advanturesservice.dto.guide.CreateGuideRequest;
 import org.example.advanturesservice.dto.guide.CreateLanguageRequest;
+import org.example.advanturesservice.dto.guide.GuideLanguageResponse;
 import org.example.advanturesservice.dto.guide.GuideResponse;
 import org.example.advanturesservice.dto.guide.LanguageResponse;
 import org.example.advanturesservice.dto.guide.UpdateGuideRequest;
 import org.example.advanturesservice.service.GuideService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,6 +55,15 @@ public class GuideController {
         return guideService.searchGuides(language, minRating);
     }
 
+    @GetMapping("/certified")
+    public List<GuideResponse> searchCertifiedGuides(
+            @RequestParam String language,
+            @RequestParam(required = false) BigDecimal minRating,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate onDate
+    ) {
+        return guideService.searchCertifiedGuides(language, minRating, onDate);
+    }
+
     @PutMapping("/{id}")
     public GuideResponse updateGuide(@PathVariable Long id, @Valid @RequestBody UpdateGuideRequest request) {
         return guideService.updateGuide(id, request);
@@ -82,6 +93,11 @@ public class GuideController {
             @Valid @RequestBody AddGuideLanguageRequest request
     ) {
         guideService.addLanguageToGuide(guideId, request);
+    }
+
+    @GetMapping("/{guideId}/languages")
+    public List<GuideLanguageResponse> getGuideLanguages(@PathVariable Long guideId) {
+        return guideService.getGuideLanguages(guideId);
     }
 
     @PostMapping("/{guideId}/certifications")

@@ -2,6 +2,7 @@ package org.example.advanturesservice.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import org.example.advanturesservice.dto.common.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -50,6 +51,17 @@ public class GlobalExceptionHandler {
                 .toList();
 
         return buildResponse(HttpStatus.BAD_REQUEST, "Validation failed", request.getRequestURI(), validationErrors);
+    }
+
+    @ExceptionHandler(CallNotPermittedException.class)
+    public ResponseEntity<ApiErrorResponse> handleOpenCircuit(CallNotPermittedException exception,
+                                                              HttpServletRequest request) {
+        return buildResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Circuit breaker is open for remote guides-service calls.",
+                request.getRequestURI(),
+                List.of()
+        );
     }
 
     @ExceptionHandler(Exception.class)

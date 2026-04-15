@@ -70,6 +70,20 @@ public class GuideService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<GuideResponse> searchCertifiedGuides(String language, BigDecimal minRating, LocalDate onDate) {
+        if (language == null || language.isBlank()) {
+            throw new BadRequestException("Language is required for certified guide search.");
+        }
+        BigDecimal effectiveMinRating = minRating != null ? minRating : BigDecimal.ONE;
+        LocalDate effectiveDate = onDate != null ? onDate : LocalDate.now();
+
+        return guideRepository.findCertifiedGuidesByLanguageAndRating(language.trim(), effectiveMinRating, effectiveDate)
+                .stream()
+                .map(guideMapper::toResponse)
+                .toList();
+    }
+
     @Transactional
     public GuideResponse updateGuide(Long id, UpdateGuideRequest request) {
         GuideProfile guide = findGuide(id);

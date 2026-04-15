@@ -8,12 +8,14 @@ import org.example.advanturesservice.dto.adventure.CreateAdventureRequest;
 import org.example.advanturesservice.dto.adventure.CreateCategoryRequest;
 import org.example.advanturesservice.dto.adventure.CreateReviewRequest;
 import org.example.advanturesservice.dto.adventure.CreateTimeSlotRequest;
+import org.example.advanturesservice.dto.adventure.GuideEligibilityResponse;
 import org.example.advanturesservice.dto.adventure.ReserveSpotRequest;
 import org.example.advanturesservice.dto.adventure.ReviewResponse;
 import org.example.advanturesservice.dto.adventure.TimeSlotResponse;
 import org.example.advanturesservice.dto.adventure.UpdateAdventureRequest;
 import org.example.advanturesservice.entity.enums.AdventureDifficulty;
 import org.example.advanturesservice.service.AdventureService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +29,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -67,6 +71,15 @@ public class AdventureController {
         return adventureService.searchAdventures(difficulty, categoryId, maxPrice);
     }
 
+    @GetMapping("/popular")
+    public List<AdventureResponse> searchPopular(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDateTime,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDateTime,
+            @RequestParam(required = false) Double minAverageRating
+    ) {
+        return adventureService.searchPopularAdventures(fromDateTime, toDateTime, minAverageRating);
+    }
+
     @PutMapping("/{id}")
     public AdventureResponse updateAdventure(@PathVariable Long id, @Valid @RequestBody UpdateAdventureRequest request) {
         return adventureService.updateAdventure(id, request);
@@ -93,6 +106,15 @@ public class AdventureController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewResponse addReview(@PathVariable Long adventureId, @Valid @RequestBody CreateReviewRequest request) {
         return adventureService.addReview(adventureId, request);
+    }
+
+    @GetMapping("/{adventureId}/guide-eligibility/{guideId}")
+    public GuideEligibilityResponse checkGuideEligibility(
+            @PathVariable Long adventureId,
+            @PathVariable Long guideId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate onDate
+    ) {
+        return adventureService.checkGuideEligibility(adventureId, guideId, onDate);
     }
 
 }
